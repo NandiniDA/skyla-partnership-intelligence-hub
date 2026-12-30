@@ -14,7 +14,11 @@ async function getJson(url, options) {
   let res;
   try { res = await fetch(url, options); } catch { throw new Error('The local server is not reachable. Is "npm run dev" still running?'); }
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.error || `Request failed (${res.status})`);
+  if (!res.ok) {
+    const error = new Error(body.error || `Request failed (${res.status})`);
+    error.login = res.status === 401 && body.login === true;
+    throw error;
+  }
   return body;
 }
 const query = (extra = {}) => new URLSearchParams(Object.entries({ ...state.filters, ...extra }).filter(([, v]) => v !== '' && v !== undefined)).toString();
@@ -205,6 +209,21 @@ const VIEWS = {
   },
 };
 
+/* ---------- sign-in (only shown when the server has a password set) ---------- */
+const loginCard = () => `<div class="card" style="max-width:360px;margin:40px auto"><h2>Sign in</h2>
+  <form id="login" class="login"><label class="muted">Dashboard password<input type="password" name="password" autocomplete="current-password" required style="width:100%;margin-top:4px"></label>
+  <p id="login-error" class="failed" style="margin:8px 0" role="alert"></p><button type="submit" class="primary">Sign in</button></form></div>`;
+document.addEventListener('submit', async (e) => {
+  if (e.target.id !== 'login') return;
+  e.preventDefault();
+  const box = $('#login-error');
+  box.textContent = '';
+  try {
+    await getJson('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: new FormData(e.target).get('password') }) });
+    load();
+  } catch (error) { box.textContent = error.message; }
+});
+
 /* ---------- enquiry detail panel ---------- */
 async function openDrawer(id) {
   state.openId = id;
@@ -262,7 +281,8 @@ async function render({ quiet = false } = {}) {
     const html = await VIEWS[page]();
     if (token === renderToken) $('#view').innerHTML = html;
   } catch (error) {
-    if (token === renderToken) $('#view').innerHTML = `<div class="card state failed">${esc(error.message)}<p><button type="button" data-retry>Try again</button></p></div>`;
+    if (token === renderToken && error.login) $('#view').innerHTML = loginCard();
+    else if (token === renderToken) $('#view').innerHTML = `<div class="card state failed">${esc(error.message)}<p><button type="button" data-retry>Try again</button></p></div>`;
   }
 }
 
@@ -284,7 +304,7 @@ async function load(force = false, quiet = false) {
   try {
     applyMeta(await getJson(force ? '/api/refresh' : '/api/meta', force ? { method: 'POST' } : undefined));
   } catch (error) {
-    $('#banner').innerHTML = `<div class="banner bad">${esc(error.message)}</div>`;
+    $('#banner').innerHTML = error.login ? '' : `<div class="banner bad">${esc(error.message)}</div>`;
   }
   $('#refresh').disabled = false;
   await render({ quiet });

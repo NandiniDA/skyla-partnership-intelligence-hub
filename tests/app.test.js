@@ -136,3 +136,33 @@ test('Sync_Logs problems never block the enquiry data', async () => {
   // a wrong ENQUIRY_GID is still a hard error
   await assert.rejects(createSheetsSource(sheetConfig, async () => reply('Executed At,Status')).load(), /ENQUIRY_GID/);
 });
+
+test('password gate: open locally, locked without a password on Vercel, cookie login when set', async (t) => {
+  const server = createServer(createRepository({ cacheTtlMs: 60000 }, mock));
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  t.after(() => { server.close(); delete process.env.DASHBOARD_PASSWORD; delete process.env.VERCEL; });
+  const base = `http://127.0.0.1:${server.address().port}`;
+  delete process.env.DASHBOARD_PASSWORD;
+  assert.strictEqual((await fetch(`${base}/api/meta`)).status, 200); // local default: no gate
+
+  process.env.VERCEL = '1'; // deployed without a password: fail closed
+  assert.strictEqual((await fetch(`${base}/api/meta`)).status, 503);
+  assert.strictEqual((await fetch(`${base}/api/enquiries`)).status, 503);
+  delete process.env.VERCEL;
+
+  process.env.DASHBOARD_PASSWORD = 'correct horse';
+  const locked = await fetch(`${base}/api/enquiries`);
+  assert.strictEqual(locked.status, 401);
+  assert.strictEqual((await locked.json()).login, true);
+  const post = (body) => fetch(`${base}/api/login`, { method: 'POST', body: JSON.stringify(body) });
+  assert.strictEqual((await post({ password: 'wrong' })).status, 401);
+  const ok = await post({ password: 'correct horse' });
+  assert.strictEqual(ok.status, 200);
+  const set = ok.headers.get('set-cookie');
+  assert.match(set, /HttpOnly/);
+  assert.match(set, /SameSite=Strict/);
+  const session = set.split(';')[0];
+  assert.strictEqual((await fetch(`${base}/api/meta`, { headers: { cookie: session } })).status, 200);
+  assert.strictEqual((await fetch(`${base}/api/meta`, { headers: { cookie: 'skyla_session=forged' } })).status, 401);
+  assert.strictEqual((await fetch(`${base}/api/login`)).status, 405);
+});

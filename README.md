@@ -96,11 +96,20 @@ npm run dev     # http://localhost:3000
 ```
 The sample data in `server/data/mock` is entirely fictional and is used only by the tests or when `DATA_SOURCE=mock`. The app never substitutes sample data for a failed live connection; it shows the error instead.
 
+## Deploying to Vercel
+The backend runs on Vercel as a serverless function (`api/[...slug].js`, configured in `vercel.json`); `public/` is served as static files. Nothing else needs to change.
+
+1. Push to GitHub; Vercel redeploys automatically.
+2. In Vercel: Project > Settings > Environment Variables, add for Production: `DATA_SOURCE=sheets`, `SPREADSHEET_ID`, `ENQUIRY_GID`, `LOG_GID` and `DASHBOARD_PASSWORD` (a long, unique password). Then redeploy.
+3. Open the site and sign in with the password.
+
+Without `DASHBOARD_PASSWORD` the deployed API returns 503 and no data. Never put these values in the repository.
+
 ## 11. Security Considerations
 - `.env`, key files and credentials are git-ignored; `.env.example` holds placeholders only.
 - No secrets or configuration values are sent to the browser.
-- The server listens on `127.0.0.1` only, rejects other Host headers, and sends CSP and other security headers.
+- Locally the server listens on `127.0.0.1` only and rejects other Host headers; it always sends CSP and other security headers.
 - The Sheet is accessed read-only; the application never writes to it.
 - Application logs contain error messages only, never enquiry details.
 - All values rendered in the browser are HTML-escaped; CSV export neutralises spreadsheet formulas.
-- There is no login. This tool is intended for local or trusted internal use; add authentication before any wider deployment.
+- Locally there is no login and the server listens on `127.0.0.1` only. A deployed copy is protected by a shared password (`DASHBOARD_PASSWORD`, HttpOnly session cookie) and refuses to serve data if no password is set. Use a strong password and consider Vercel Deployment Protection as well.

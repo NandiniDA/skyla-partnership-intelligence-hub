@@ -6,6 +6,7 @@ const { createRepository } = require('./data/repository');
 const { filterRecords, sortRecords, analytics, syncSummary, countBy } = require('./analytics');
 const { toCsv, toXlsx } = require('./export');
 const { today } = require('./dates');
+const auth = require('./auth');
 
 const PUBLIC = path.join(config.root, 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png' };
@@ -34,6 +35,13 @@ function createServer(repo = createRepository(config)) {
 
   async function api(req, res, url) {
     const q = Object.fromEntries(url.searchParams);
+    if (url.pathname === '/api/login' || url.pathname === '/api/logout') {
+      if (req.method !== 'POST') return json(res, 405, { error: 'Use POST' });
+      const r = url.pathname === '/api/login' ? await auth.login(req) : auth.logout(req);
+      return send(res, r.status, 'application/json; charset=utf-8', JSON.stringify(r.body), r.headers);
+    }
+    const blocked = auth.check(req);
+    if (blocked) return json(res, blocked.status, blocked.body);
     if (url.pathname === '/api/refresh') {
       if (req.method !== 'POST') return json(res, 405, { error: 'Use POST' });
       return json(res, 200, meta(await repo.get({ force: true })));
@@ -71,7 +79,8 @@ function createServer(repo = createRepository(config)) {
   return http.createServer(async (req, res) => {
     try {
       // Local use only: reject other host names (blocks DNS rebinding).
-      if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host || '')) return json(res, 403, { error: 'Local access only' });
+      // On Vercel the host is the deployment domain and access is controlled by the password gate instead.
+      if (!process.env.VERCEL && !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host || '')) return json(res, 403, { error: 'Local access only' });
       const url = new URL(req.url, 'http://localhost');
       if (url.pathname.startsWith('/api/')) return await api(req, res, url);
       const name = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
