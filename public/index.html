@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skyla Partnership Intelligence Hub</title>
+<link rel="icon" type="image/png" href="logo.png">
+<meta name="theme-color" content="#0f4d49">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<aside class="sidebar">
+  <div class="brand"><img src="logo.png" alt="Skyla Collective logo" width="30" height="30"><div><b>Skyla</b><span>Partnership Intelligence Hub</span></div></div>
+  <nav id="nav" aria-label="Main">
+    <a href="#/overview"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h5v6H2zM9 2h5v3H9zM9 7h5v7H9zM2 10h5v4H2z"/></svg>Executive Overview</a>
+    <a href="#/enquiries"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v2H2zM2 7h12v2H2zM2 11h12v2H2z"/></svg>Enquiries</a>
+    <a href="#/geography"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1a5 5 0 0 0-5 5c0 3.5 5 9 5 9s5-5.5 5-9a5 5 0 0 0-5-5zm0 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg>Geographic Intelligence</a>
+    <a href="#/property"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1 1 7h2v7h4v-4h2v4h4V7h2z"/></svg>Property Intelligence</a>
+  </nav>
+  <div class="side-foot">Skyla Hospitality<br>Read-only view of the enquiry Sheet</div>
+</aside>
+<main>
+  <header>
+    <h1 id="title"></h1>
+    <div class="actions">
+      <span id="updated" class="muted"></span>
+      <button id="refresh" type="button">Refresh</button>
+      <button id="theme" type="button">Dark mode</button>
+    </div>
+  </header>
+  <div id="banner"></div>
+  <form id="filters" class="filters" autocomplete="off">
+    <label>From<input type="date" name="from"></label>
+    <label>To<input type="date" name="to"></label>
+    <label>City<select name="city"></select></label>
+    <label>Property type<select name="type"></select></label>
+    <label>Property size<select name="size"></select></label>
+    <label>Affiliation<select name="affiliation"></select></label>
+    <label class="grow">Search<input type="search" name="q" placeholder="Name, phone, email, message"></label>
+    <button type="reset">Clear</button>
+  </form>
+  <section id="view" aria-live="polite"></section>
+</main>
+<div id="backdrop" hidden></div>
+<aside id="drawer" class="drawer" role="dialog" aria-modal="true" aria-label="Enquiry details" hidden></aside>
+<div id="tooltip" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

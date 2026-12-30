@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Secrets and configuration (keep .env.example, which holds placeholders only)
+.env
+.env.*
+!.env.example
+service-account.json
+service-account*.json
+*.key.json
+credentials/
+secrets/
+
+# Build output, coverage, logs
+dist/
+build/
+coverage/
+logs/
+*.log
+npm-debug.log*
+
+# Local data exports and caches (may contain enquirer details)
+*.csv
+*.xlsx
+.cache/
+tmp/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
