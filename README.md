@@ -97,7 +97,7 @@ npm run dev     # http://localhost:3000
 The sample data in `server/data/mock` is entirely fictional and is used only by the tests or when `DATA_SOURCE=mock`. The app never substitutes sample data for a failed live connection; it shows the error instead.
 
 ## Deploying to Vercel
-The backend runs on Vercel as a serverless function (`api/[...slug].js`, configured in `vercel.json`); `public/` is served as static files. Nothing else needs to change.
+The backend runs on Vercel as a serverless function (`api/index.js`, configured in `vercel.json`); `public/` is served as static files. Nothing else needs to change.
 
 1. Push to GitHub; Vercel redeploys automatically.
 2. In Vercel: Project > Settings > Environment Variables, add for Production: `DATA_SOURCE=sheets`, `SPREADSHEET_ID`, `ENQUIRY_GID`, `LOG_GID` and `DASHBOARD_PASSWORD` (a long, unique password). Then redeploy.
